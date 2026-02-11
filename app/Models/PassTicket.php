@@ -17,7 +17,8 @@ class PassTicket extends Model
         'loadticket_id',
         'value',
         'third_country_approval',
-        'payed',
+        'is_paid',
+        'paid_at',
         'type',
         'state',
     ];
@@ -27,7 +28,9 @@ class PassTicket extends Model
         'loadticket_id'         => 'integer',
         'value'                 => 'integer',
         'third_country_approval'=> 'boolean',
-        'payed'                 => 'boolean',
+        'is_paid'          => 'boolean',
+
+        'paid_at'          => 'datetime',
         'type'                  => 'integer',
         'state'                 => 'integer',
         'created_at'            => 'datetime',

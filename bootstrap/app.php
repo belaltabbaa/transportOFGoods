@@ -14,18 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
 
         /**
-         * ✅ بما أنك API فقط: خلي RequestId + SecurityHeaders على مجموعة api
-         * (مو global) حتى ما تتدخل بغير مساراتك.
+         * ✅ Middlewares عامة على api (قبل auth عادي)
+         * - RequestId + SecurityHeaders
          */
         $middleware->appendToGroup('api', \App\Http\Middleware\RequestId::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\SecurityHeaders::class);
 
         /**
-         * ❌ لا تضع ResolveCenter و AuditMiddleware كـ Global
-         * لأنهم لازم يشتغلوا "بعد auth" داخل v1 group.
+         * ✅ Aliases (Spatie + Center + Audit)
          */
-
-        // Aliases مفيدة (Spatie + Center + Audit)
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
@@ -36,6 +33,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // ✅ Alias للـ audit (request-level)
             'audit' => \App\Http\Middleware\AuditMiddleware::class,
+        ]);
+
+        /**
+         * ✅ Group خاص بـ v1: لازم يشتغل بعد auth
+         * ترتيب التنفيذ:
+         * auth:sanctum -> resolve.center -> audit
+         */
+        $middleware->group('api.v1', [
+            'auth:sanctum',
+            'resolve.center',
+            'audit',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

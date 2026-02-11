@@ -17,7 +17,8 @@ class WorkingTicket extends Model
         'driver_id',
         'value',
         'expired_at',
-        'payed',
+        'is_paid',
+        'paid_at',
         'user_id',
         'type',
     ];
@@ -26,7 +27,9 @@ class WorkingTicket extends Model
         'truck_id'    => 'integer',
         'driver_id'   => 'integer',
         'value'       => 'integer',
-        'payed'       => 'boolean',
+        'is_paid'          => 'boolean',
+
+        'paid_at'          => 'datetime',
         'user_id'     => 'integer',
         'type'        => 'integer',
 

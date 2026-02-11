@@ -7,60 +7,82 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class ResolveCenter
+final class ResolveCenter
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $u = $request->user();
+        $user = $request->user();
 
-        // مركز المستخدم (إذا كان user ضمن مركز)
         $userCenterId = null;
-        if ($u && isset($u->center_id) && is_numeric($u->center_id)) {
-            $userCenterId = (int) $u->center_id;
+        if ($user && !empty($user->center_id)) {
+            $userCenterId = (int) $user->center_id;
         }
 
-        // الهيدر الاختياري
-        $header = $request->header('X-Center-Id');
+        $headerName = (string) config('center.header_name', 'X-Center-Id');
+        $headerValue = $request->header($headerName);
+
         $headerCenterId = null;
-
-        if (is_numeric($header)) {
-            $headerCenterId = (int) $header;
-
-            // تحقق أنه مركز موجود
-            $exists = Center::query()->whereKey($headerCenterId)->exists();
-            if (!$exists) {
+        if ($headerValue !== null && $headerValue !== '') {
+            if (!ctype_digit((string) $headerValue)) {
                 return response()->json([
-                    'message' => 'Invalid center id',
-                    'errors' => ['X-Center-Id' => ['Center not found.']],
+                    'message' => "Invalid {$headerName} header.",
                 ], 422);
             }
+            $headerCenterId = (int) $headerValue;
         }
 
-        /**
-         * ✅ سياسة تحديد المركز:
-         * - إذا userCenterId موجود => المستخدم "محكوم" بمركزه ولا يحق له override
-         * - إذا userCenterId = null (مركزي غالبًا super_admin) => يسمح له يحدد عبر header
-         */
-        $centerId = null;
-
+        // 1) مستخدم عادي مرتبط بمركز: ممنوع يعمل override
         if ($userCenterId !== null) {
-            // user ضمن مركز => تجاهل أي header مختلف
             if ($headerCenterId !== null && $headerCenterId !== $userCenterId) {
                 return response()->json([
-                    'message' => 'Center override is not allowed',
-                    'errors' => ['X-Center-Id' => ['You are not allowed to access another center.']],
+                    'message' => 'Center override is not allowed.',
                 ], 403);
             }
 
-            $centerId = $userCenterId;
-        } else {
-            // user مركزي (center_id = null) => يأخذ من header إن وُجد
-            $centerId = $headerCenterId; // ممكن تبقى null لو ما بعت هيدر (يعني كل المراكز)
+            $request->attributes->set('center_id', $userCenterId);
+            return $next($request);
         }
 
-        // خزّنها في request attributes
-        $request->attributes->set('center_id', $centerId);
+        // 2) مستخدم center_id = null: يجب أن يكون super_admin حتى لا يحدث تسريب
+        $isSuperAdmin = false;
+        if ($user) {
+            if (method_exists($user, 'hasRole')) {
+                $isSuperAdmin = $user->hasRole('super_admin');
+            } else {
+                $isSuperAdmin = (($user->role ?? null) === 'super_admin');
+            }
+        }
 
+        if (!$isSuperAdmin) {
+            return response()->json([
+                'message' => 'Center context is missing for this account.',
+            ], 403);
+        }
+
+        // 3) super_admin مع هيدر: نثبت المركز بعد التحقق من وجوده
+        if ($headerCenterId !== null) {
+            $exists = Center::query()->whereKey($headerCenterId)->exists();
+            if (!$exists) {
+                return response()->json([
+                    'message' => 'Center not found.',
+                ], 404);
+            }
+
+            $request->attributes->set('center_id', $headerCenterId);
+            return $next($request);
+        }
+
+        // 4) super_admin بدون هيدر: حسب القرار (global أو header_required)
+        $mode = (string) config('center.super_admin_mode', 'global');
+
+        if ($mode === 'header_required') {
+            return response()->json([
+                'message' => "You must send {$headerName} header.",
+            ], 422);
+        }
+
+        // global
+        $request->attributes->set('center_id', null);
         return $next($request);
     }
 }
