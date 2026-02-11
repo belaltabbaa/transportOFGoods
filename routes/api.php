@@ -45,7 +45,7 @@ Route::prefix('v1')->group(function () {
     // ✅ Authenticated فقط (بدون resolve.center إذا بتحب)
     Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/me', function (Request $request) {
-            return response()->json(['data' => $request->user()]);
+            return \App\Support\ApiResponse::data($request->user());
         });
     });
 
