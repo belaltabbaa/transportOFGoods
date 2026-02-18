@@ -18,6 +18,20 @@ final class ResolveCenter
             $userCenterId = (int) $user->center_id;
         }
 
+        // ✅ Global endpoints: لا تتطلب Center Header
+        // ملاحظة: request->is() يستخدم المسار بدون الدومين، مثل: api/v1/centers
+        if (
+            $request->is('api/v1/auth/*') ||
+            $request->is('api/v1/health') ||
+            $request->is('api/v1/centers') ||
+            $request->is('api/v1/centers/*')
+        ) {
+            // لو المستخدم مرتبط بمركز، نثبت مركزه (بدون override)
+            // ولو super_admin أو غير مسجل، بتكون null (global)
+            $request->attributes->set('center_id', $userCenterId);
+            return $next($request);
+        }
+
         $headerName = (string) config('center.header_name', 'X-Center-Id');
         $headerValue = $request->header($headerName);
 

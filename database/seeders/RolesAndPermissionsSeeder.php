@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -141,27 +142,51 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'center_admin' => [
                 // Users inside center
-                'users.view', 'users.create', 'users.update', 'users.suspend',
+                'users.view',
+                'users.create',
+                'users.update',
+                'users.suspend',
 
                 // Companies
-                'companies.view', 'companies.create', 'companies.update', 'companies.delete',
+                'companies.view',
+                'companies.create',
+                'companies.update',
+                'companies.delete',
                 'companies.cancel.approve',
 
                 // Trucks / Drivers / Parties / Goods
-                'trucks.view', 'trucks.create', 'trucks.update', 'trucks.delete',
-                'drivers.view', 'drivers.create', 'drivers.update', 'drivers.delete',
+                'trucks.view',
+                'trucks.create',
+                'trucks.update',
+                'trucks.delete',
+                'drivers.view',
+                'drivers.create',
+                'drivers.update',
+                'drivers.delete',
                 'drivers.lookup.code',
-                'parties.view', 'parties.create', 'parties.update', 'parties.delete',
+                'parties.view',
+                'parties.create',
+                'parties.update',
+                'parties.delete',
                 'goods.view',
 
                 // Loads
-                'loads.view', 'loads.create', 'loads.update', 'loads.cancel', 'loads.complete', 'loads.pause',
+                'loads.view',
+                'loads.create',
+                'loads.update',
+                'loads.cancel',
+                'loads.complete',
+                'loads.pause',
 
                 // Tickets + Queue + Dispatch
-                'tickets.registration.issue', 'tickets.registration.cancel',
+                'tickets.registration.issue',
+                'tickets.registration.cancel',
                 'tickets.registration.override.requirements',
 
-                'queue.view', 'queue.manage', 'queue.scratch', 'queue.ban',
+                'queue.view',
+                'queue.manage',
+                'queue.scratch',
+                'queue.ban',
 
                 'dispatch.view',
                 'tickets.loading.issue',
@@ -182,21 +207,35 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'officer' => [
                 // Companies (إنشاء/تعديل حسب التفويض)
-                'companies.view', 'companies.create', 'companies.update',
+                'companies.view',
+                'companies.create',
+                'companies.update',
                 'companies.cancel.request',
 
                 // Trucks / Drivers / Parties / Goods
-                'trucks.view', 'trucks.create', 'trucks.update',
-                'drivers.view', 'drivers.create', 'drivers.update',
+                'trucks.view',
+                'trucks.create',
+                'trucks.update',
+                'drivers.view',
+                'drivers.create',
+                'drivers.update',
                 'drivers.lookup.code',
-                'parties.view', 'parties.create', 'parties.update',
+                'parties.view',
+                'parties.create',
+                'parties.update',
                 'goods.view',
 
                 // Loads
-                'loads.view', 'loads.create', 'loads.update', 'loads.cancel', 'loads.complete', 'loads.pause',
+                'loads.view',
+                'loads.create',
+                'loads.update',
+                'loads.cancel',
+                'loads.complete',
+                'loads.pause',
 
                 // Tickets + Queue + Dispatch
-                'tickets.registration.issue', 'tickets.registration.cancel',
+                'tickets.registration.issue',
+                'tickets.registration.cancel',
 
                 'queue.view',
 
@@ -247,5 +286,22 @@ class RolesAndPermissionsSeeder extends Seeder
         // إذا بدك تخلي super_admin وحده عنده logs.view وتمنعها عن غيره (حالياً ما عطيناها لغيره أصلاً)
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+
+
+        // Super Admin (center_id = null)
+        $super = User::withoutEvents(function () {
+            return User::firstOrCreate(
+                ['username' => 'super'],
+                [
+                    'center_id' => null,
+                    'password'  => 'Password123!', // hashed cast يشفّر تلقائيًا
+                    'acc_name'  => 'Super Admin',
+                    'is_active' => true,
+                ]
+            );
+        });
+
+        $super->syncRoles(['super_admin']);
     }
 }
