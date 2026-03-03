@@ -40,10 +40,9 @@ class TruckResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
 
-            // علاقات اختيارية (إذا عملت eager loading)
-            'type_ref' => $this->whenLoaded('type', fn () => [
-                'id' => $this->type->id,
-                'name' => $this->type->name ?? null,
+            'type_ref' => $this->whenLoaded('truckType', fn () => [
+                'id' => $this->truckType->id,
+                'name' => $this->truckType->name ?? null,
             ]),
             'color_ref' => $this->whenLoaded('color', fn () => [
                 'id' => $this->color->id,

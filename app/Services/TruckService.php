@@ -14,7 +14,12 @@ class TruckService
         $perPage = (int) ($filters['per_page'] ?? 20);
         $perPage = max(1, min($perPage, 100));
 
-        $q = Truck::query();
+        $q = Truck::query()->with([
+            'truckType:id,name',
+            'color:id,name',
+            'maker:id,name',
+            'company:id,name',
+        ]);
 
         $this->applyFilters($q, $filters);
 
@@ -23,7 +28,12 @@ class TruckService
 
     public function findOrFail(Truck $truck): Truck
     {
-        return $truck;
+        return $truck->loadMissing([
+            'truckType:id,name',
+            'color:id,name',
+            'maker:id,name',
+            'company:id,name',
+        ]);
     }
 
     public function create(array $data, int $centerId, int $userId): Truck
@@ -35,7 +45,12 @@ class TruckService
             $payload['created_by'] = $userId;
             $payload['updated_by'] = $userId;
 
-            return Truck::create($payload);
+            return Truck::create($payload)->fresh([
+                'truckType:id,name',
+                'color:id,name',
+                'maker:id,name',
+                'company:id,name',
+            ]);
         });
     }
 
@@ -48,7 +63,12 @@ class TruckService
 
             $truck->update($payload);
 
-            return $truck->fresh();
+            return $truck->fresh([
+                'truckType:id,name',
+                'color:id,name',
+                'maker:id,name',
+                'company:id,name',
+            ]);
         });
     }
 
@@ -58,10 +78,6 @@ class TruckService
             $truck->delete();
         });
     }
-
-    // -------------------------
-    // Helpers
-    // -------------------------
 
     private function applyFilters(Builder $q, array $filters): void
     {
@@ -77,14 +93,17 @@ class TruckService
             });
         }
 
-        foreach (['type_id','color_id','company_id','maker_id'] as $key) {
+        foreach (['type_id', 'color_id', 'company_id', 'maker_id'] as $key) {
             if (isset($filters[$key]) && $filters[$key] !== '') {
                 $q->where($key, (int) $filters[$key]);
             }
         }
 
         if (isset($filters['is_active']) && $filters['is_active'] !== '') {
-            $q->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true);
+            $isActive = filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($isActive !== null) {
+                $q->where('is_active', $isActive);
+            }
         }
 
         if (!empty($filters['license_expiry_from'])) {
@@ -98,10 +117,8 @@ class TruckService
 
     private function sanitizePayload(array $data): array
     {
-        // ممنوع يجي من الـ client
         unset($data['center_id'], $data['created_by'], $data['updated_by'], $data['id']);
 
-        // Normalize بسيطة
         if (isset($data['vin'])) {
             $data['vin'] = strtoupper(trim((string) $data['vin']));
         }

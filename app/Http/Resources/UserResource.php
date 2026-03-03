@@ -12,6 +12,7 @@ class UserResource extends JsonResource
         return [
             'id'        => $this->id,
             'center_id' => $this->center_id,
+            'center_name' => $this->center?->name,
 
             'username'  => $this->username,
             'acc_name'  => $this->acc_name,
@@ -20,6 +21,10 @@ class UserResource extends JsonResource
             // Spatie
             'roles' => ($this->resource && method_exists($this->resource, 'getRoleNames'))
                 ? $this->resource->getRoleNames()->values()->all()
+                : [],
+
+            'permissions' => ($this->resource && method_exists($this->resource, 'getAllPermissions'))
+                ? $this->resource->getAllPermissions()->pluck('name')->values()->all()
                 : [],
 
             'created_at' => $this->created_at?->toISOString(),
